@@ -9,5 +9,5 @@ urlpatterns = [
     path('login/', views.UserLoginView.as_view(), name='login'),
     path('logout/', LogoutView.as_view(next_page='/'), name='logout'),
     path('edit_profile/', views.UserEditView.as_view(), name='edit'),
-    path('delete_image/<int:pk>', views.delete_image, name='delete_image')
+    path('delete_image/', views.delete_profile_image, name='delete_image')
 ]

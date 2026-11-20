@@ -21,5 +21,5 @@ class TestUrls(SimpleTestCase):
         self.assertEqual(resolve(url).func.view_class, views.UserEditView)
 
     def test_delete_image(self):
-        url = reverse('accounts:delete_image', args=('1',))
-        self.assertEqual(resolve(url).func, views.delete_image)
+        url = reverse('accounts:delete_image')
+        self.assertEqual(resolve(url).func, views.delete_profile_image)

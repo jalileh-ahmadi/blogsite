@@ -10,12 +10,12 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from .forms import SignUpForm
 from django.http import JsonResponse
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_POST
 
 class SignUpView(CreateView):
     model = CustomUser
     template_name = 'accounts/register.html'
     form_class = SignUpForm
-    success_url = reverse_lazy('blogs:home')
 
     def form_valid(self, form):
         user = form.save()
@@ -23,7 +23,7 @@ class SignUpView(CreateView):
         next_url = self.request.GET.get('next')
         if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={self.request.get_host()}):
             return redirect(next_url)
-        return super().form_valid(form)
+        return redirect('blogs:home')
 
 class UserLoginView(LoginView):
     template_name = 'accounts/login.html'
@@ -45,12 +45,10 @@ class UserEditView(LoginRequiredMixin ,UpdateView):
 
 
 @login_required
-def delete_image(request, pk):
-    print('hi')
-    try:
-        user = CustomUser.objects.get(id=pk)
-        if user.profile_image.name != 'profiles/default_profile.png':
-            user.profile_image.delete()
-            return JsonResponse({'response': 'delete'})
-    except:
-        return JsonResponse({'response': 'not_found'})
+@require_POST
+def delete_profile_image(request):
+    user = request.user
+    if user.profile_image.name == 'profiles/default_profile.png':
+        return JsonResponse({'response': 'default_image'})
+    user.profile_image.delete(save=True)
+    return JsonResponse({'response': 'success'})

@@ -164,7 +164,7 @@
             {{ form }}
 
             <P style="display:none" id="delete_i">عکس حذف شد</P>
-            <button onclick="delete_image('{{ object.id }}')" type="button" class="btn-secondary">حذف عکس پروفایل</button>
+            <button onclick="delete_image()" type="button" class="btn-secondary">حذف عکس پروفایل</button>
             <button type="submit" class="btn-submit">ذخیره تغییرات</button>
         </form>
 
@@ -173,10 +173,10 @@
 
 
 <script>
-    function delete_image(id){
+    function delete_image(){
         var element= document.getElementById('delete_i');
-        $.get(`/delete_image/${id}`).then(response => {
-            if(response['response'] === 'delete'){
+        $.post(`/delete_image/`, {csrfmiddlewaretoken: '{{ csrf_token }}'}).then(response => {
+            if(response['response'] === 'success'){
                 element.style.display = 'block';
             }
         })
