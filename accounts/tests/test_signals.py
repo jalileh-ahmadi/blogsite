@@ -1,18 +1,11 @@
-from django.test import TestCase, override_settings
-import shutil
-import tempfile
-from .test_models import make_image, DEFAULT_IMAGE
 from accounts.models import CustomUser
+from core.testing import make_image, TempMediaTestCase
 
-TEMP_MEDIA_ROOT = tempfile.mkdtemp()
 
-@override_settings(MEDIA_ROOT=TEMP_MEDIA_ROOT)
-class DeleteAccountImageSignalTest(TestCase):
+DEFAULT_IMAGE = 'profiles/default_profile.png'
 
-    @classmethod
-    def tearDownClass(cls):
-        shutil.rmtree(TEMP_MEDIA_ROOT)
-        super().tearDownClass()
+
+class DeleteAccountImageSignalTest(TempMediaTestCase):
 
     def setUp(self):
         self.user = CustomUser.objects.create_user(username='test', password='1234dddd')

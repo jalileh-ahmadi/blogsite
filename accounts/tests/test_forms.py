@@ -1,13 +1,11 @@
-import tempfile
+from core.testing import TempMediaTestCase
 from accounts.forms import SignUpForm, UserEditForm
 from model_bakery import baker
 from accounts.models import CustomUser
-from django.test import TestCase, override_settings
-from PIL import Image
-import shutil
-import io
-from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase
 from django.forms import FileInput
+from django.core.files.uploadedfile import SimpleUploadedFile
+from core.testing import make_image
 
 
 class TestSignUpForm(TestCase):
@@ -65,20 +63,7 @@ class TestSignUpForm(TestCase):
         self.assertTrue(form.has_error('username'))
 
 
-TEMP_MEDIA_ROOT = tempfile.mkdtemp()
-
-def make_image(name='test.png'):
-    buffer = io.BytesIO()
-    Image.new('RGB', size=(100, 100), color=255).save(buffer, format='PNG')
-    return SimpleUploadedFile(name, buffer.getvalue(), content_type='image/png')
-
-@override_settings(MEDIA_ROOT=TEMP_MEDIA_ROOT)
-class TestUserEditForm(TestCase):
-
-    @classmethod
-    def tearDownClass(cls):
-        shutil.rmtree(TEMP_MEDIA_ROOT, ignore_errors=True)
-        super().tearDownClass()
+class TestUserEditForm(TempMediaTestCase):
 
     def setUp(self):
         self.user = baker.make(CustomUser, username='kev345', first_name='kevin', last_name='kev')

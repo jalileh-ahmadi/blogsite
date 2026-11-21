@@ -1,28 +1,12 @@
-import tempfile
-from django.core.files.uploadedfile import SimpleUploadedFile
 from model_bakery import baker
 from accounts.models import CustomUser
-from django.test import TestCase, override_settings
-from PIL import Image
-import shutil
-import io
+from core.testing import make_image, TempMediaTestCase
 
-TEMP_MEDIA = tempfile.mkdtemp()
+
 DEFAULT_IMAGE = 'profiles/default_profile.png'
 
-def make_image(name='test.png'):
-    buffer = io.BytesIO()
-    Image.new('RGB', (100, 100), 'blue').save(buffer, 'PNG')
-    return SimpleUploadedFile(name, content=buffer.getvalue(), content_type='image/png')
 
-
-@override_settings(MEDIA_ROOT=TEMP_MEDIA)
-class TestCustomModel(TestCase):
-
-    @classmethod
-    def tearDownClass(cls):
-        shutil.rmtree(TEMP_MEDIA, ignore_errors=True)
-        super().tearDownClass()
+class TestCustomModel(TempMediaTestCase):
 
     def setUp(self):
         self.user = baker.make(CustomUser, username='sam')
@@ -44,7 +28,6 @@ class TestCustomModel(TestCase):
         self.assertEqual(self.user.profile_image.name, DEFAULT_IMAGE)
         self.assertTrue(self.storage.exists(DEFAULT_IMAGE))
 
-
     def test_new_profile_image_does_not_remove_default_image(self):
         self.user.profile_image = make_image()
         self.user.save()
@@ -53,7 +36,6 @@ class TestCustomModel(TestCase):
         self.assertTrue(self.storage.exists(self.user.profile_image.name))
         self.assertTrue(self.storage.exists(DEFAULT_IMAGE))
         self.storage.delete('profiles/test.png')
-
 
     def test_old_profile_image_is_deleted_when_changed(self):
         self.user.profile_image = make_image('old_profile.png')

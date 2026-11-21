@@ -1,18 +1,8 @@
-from django.test import TestCase, override_settings
+from django.test import TestCase
 from django.urls import reverse
 from accounts.models import CustomUser
-import tempfile
-from django.core.files.uploadedfile import SimpleUploadedFile
-from PIL import Image
-import io
-import shutil
+from core.testing import make_image, TempMediaTestCase, LoginRequiredTestMixin
 
-def make_image(name='test.png'):
-    buffer = io.BytesIO()
-    Image.new('RGB', (100, 100), color=255).save(buffer, 'PNG')
-    return SimpleUploadedFile(name, buffer.getvalue(), content_type='image/png')
-
-TEMP_MEDIA_ROOT = tempfile.mkdtemp()
 
 class LogoutViewTest(TestCase):
     def test_logout(self):
@@ -104,19 +94,11 @@ class LoginViewTest(TestCase):
         self.assertEqual(response.status_code, 302)
 
 
-class UserEditViewTest(TestCase):
+class UserEditViewTest(LoginRequiredTestMixin, TestCase):
     def setUp(self):
+        super().setUp()
         self.url = reverse('accounts:edit')
-        self.login_url = reverse('accounts:login')
-        self.user = CustomUser.objects.create_user(username='test', password='23fffffff', email='test@gmail.com')
-        self.client.force_login(self.user)
         self.other = CustomUser.objects.create_user(username='kevin', password='2323fffff', email='kevin@gmail.com')
-
-    def test_get_without_login_redirects_to_login(self):
-        self.client.logout()
-        response = self.client.get(self.url)
-        self.assertEqual(response.status_code, 302)
-        self.assertRedirects(response, f'{self.login_url}?next={self.url}')
 
     def test_get_renders_form_for_current_user(self):
         response = self.client.get(self.url)
@@ -145,27 +127,13 @@ class UserEditViewTest(TestCase):
         self.assertRedirects(response, reverse('blogs:home'))
 
 
-@override_settings(MEDIA_ROOT=TEMP_MEDIA_ROOT)
-class DeleteImageViewTest(TestCase):
-
-    @classmethod
-    def tearDownClass(cls):
-        shutil.rmtree(TEMP_MEDIA_ROOT, ignore_errors=True)
-        super().tearDownClass()
+class DeleteImageViewTest(LoginRequiredTestMixin, TempMediaTestCase):
 
     def setUp(self):
+        super().setUp()
         self.default_image = 'profiles/default_profile.png'
         self.url = reverse('accounts:delete_image')
-        self.user = CustomUser.objects.create_user(username='test', password='23fffffff')
         self.user.profile_image.storage.save(self.default_image, make_image('default_profile.png'))
-        self.client.force_login(self.user)
-
-    def test_requires_login(self):
-        self.client.logout()
-        login_url = reverse('accounts:login')
-        response = self.client.get(self.url)
-        self.assertEqual(response.status_code, 302)
-        self.assertRedirects(response, f'{login_url}?next={self.url}')
 
     def test_get_not_allowed(self):
         response = self.client.get(self.url)
