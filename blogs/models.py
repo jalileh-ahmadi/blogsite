@@ -2,7 +2,6 @@ from django.db import models
 from accounts.models import User
 from django.utils.text import slugify
 from unidecode import unidecode
-from django.urls import reverse_lazy, reverse
 
 class Post(models.Model):
     title = models.CharField(max_length=200)

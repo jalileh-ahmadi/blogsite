@@ -26,7 +26,7 @@ class UserBlog(LoginRequiredMixin, ListView):
     ):
         context= super().get_context_data(**kwargs)
         user_id = self.kwargs.get('pk')
-        context['user'] = CustomUser.objects.get(id=user_id)
+        context['user'] = get_object_or_404(CustomUser, id=user_id)
         return context
 
 class CreatePost(LoginRequiredMixin, CreateView):
@@ -63,3 +63,6 @@ class EditPost(LoginRequiredMixin, UpdateView):
 class DeletePost(LoginRequiredMixin, DeleteView):
     model = Post
     success_url = reverse_lazy('blogs:home')
+
+    def get_queryset(self):
+        return Post.objects.filter(author=self.request.user)

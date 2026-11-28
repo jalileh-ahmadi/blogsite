@@ -95,19 +95,22 @@ class LoginViewTest(TestCase):
 
 
 class UserEditViewTest(LoginRequiredTestMixin, TestCase):
+
+    def get_url(self):
+        return reverse('accounts:edit')
+
     def setUp(self):
         super().setUp()
-        self.url = reverse('accounts:edit')
         self.other = CustomUser.objects.create_user(username='kevin', password='2323fffff', email='kevin@gmail.com')
 
     def test_get_renders_form_for_current_user(self):
-        response = self.client.get(self.url)
+        response = self.client.get(self.get_url())
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, 'accounts/edit.html')
         self.assertEqual(response.context['object'], self.user)
 
     def test_valid_data_updates_current_user(self):
-        response = self.client.post(self.url, data={'username': 'test', 'bio': 'test bio'})
+        response = self.client.post(self.get_url(), data={'username': 'test', 'bio': 'test bio'})
         self.assertEqual(response.status_code, 302)
         self.user.refresh_from_db()
         self.other.refresh_from_db()
@@ -115,7 +118,7 @@ class UserEditViewTest(LoginRequiredTestMixin, TestCase):
         self.assertEqual(self.other.bio, None)
 
     def test_invalid_data_does_not_update_current_user(self):
-        response = self.client.post(self.url, data={'username': 'test', 'email': 'invalidEmail@'})
+        response = self.client.post(self.get_url(), data={'username': 'test', 'email': 'invalidEmail@'})
         self.assertEqual(response.status_code, 200)
         self.user.refresh_from_db()
         self.other.refresh_from_db()
@@ -123,26 +126,28 @@ class UserEditViewTest(LoginRequiredTestMixin, TestCase):
         self.assertEqual(self.other.email, 'kevin@gmail.com')
 
     def test_valid_edit_redirects_to_home(self):
-        response = self.client.post(self.url, data={'username': 'test', 'bio': 'test bio'})
+        response = self.client.post(self.get_url(), data={'username': 'test', 'bio': 'test bio'})
         self.assertRedirects(response, reverse('blogs:home'))
 
 
 class DeleteImageViewTest(LoginRequiredTestMixin, TempMediaTestCase):
 
+    def get_url(self):
+        return reverse('accounts:delete_image')
+
     def setUp(self):
         super().setUp()
         self.default_image = 'profiles/default_profile.png'
-        self.url = reverse('accounts:delete_image')
         self.user.profile_image.storage.save(self.default_image, make_image('default_profile.png'))
 
     def test_get_not_allowed(self):
-        response = self.client.get(self.url)
+        response = self.client.get(self.get_url())
         self.assertEqual(response.status_code, 405)
 
     def test_default_image_is_not_deleted(self):
         print(self.user.profile_image)
         self.user.refresh_from_db()
-        response = self.client.post(self.url)
+        response = self.client.post(self.get_url())
         self.assertEqual(response.json()['response'], 'default_image')
         self.assertEqual(self.user.profile_image , self.default_image)
         self.assertTrue(self.user.profile_image.storage.exists(self.default_image))
@@ -150,7 +155,7 @@ class DeleteImageViewTest(LoginRequiredTestMixin, TempMediaTestCase):
     def test_custom_image_is_deleted(self):
         self.user.profile_image.save('custom.png', make_image('custum.png'))
         self.assertTrue(self.user.profile_image.storage.exists('profiles/custom.png'))
-        response = self.client.post(self.url)
+        response = self.client.post(self.get_url())
         self.user.refresh_from_db()
         self.assertEqual(response.json()['response'], 'success')
         self.assertFalse(self.user.profile_image.storage.exists('profiles/custom.png'))

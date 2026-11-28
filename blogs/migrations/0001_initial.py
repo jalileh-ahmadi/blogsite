@@ -20,7 +20,7 @@ class Migration(migrations.Migration):
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
                 ('name', models.CharField(max_length=225)),
                 ('image', models.ImageField(upload_to='group_profile')),
-                ('member', models.ManyToManyField(related_name='group_memberships', to=settings.AUTH_USER_MODEL)),
+                ('members', models.ManyToManyField(related_name='group_memberships', to=settings.AUTH_USER_MODEL)),
             ],
         ),
         migrations.CreateModel(
