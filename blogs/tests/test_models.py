@@ -1,7 +1,6 @@
 from blogs.models import Post
 from model_bakery import baker
-from core.testing import TempMediaTestCase, make_image
-from accounts.models import CustomUser
+from core.testing import TempMediaTestCase, make_image, make_user
 
 class TestPostModel(TempMediaTestCase):
     def setUp(self):
@@ -18,7 +17,7 @@ class TestPostModel(TempMediaTestCase):
         self.assertTrue(self.post.image.storage.exists(self.post.image.name))
 
     def test_author_related_name(self):
-        user = CustomUser.objects.create_user(username='test', password='23fffffff')
+        user = make_user('user')
         self.post.author = user
         self.post.save()
         self.assertIn(self.post, user.posts.all())

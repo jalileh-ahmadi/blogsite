@@ -1,6 +1,4 @@
-from model_bakery import baker
-from accounts.models import CustomUser
-from core.testing import make_image, TempMediaTestCase
+from core.testing import make_image, TempMediaTestCase, make_user
 
 
 DEFAULT_IMAGE = 'profiles/default_profile.png'
@@ -9,7 +7,7 @@ DEFAULT_IMAGE = 'profiles/default_profile.png'
 class TestCustomModel(TempMediaTestCase):
 
     def setUp(self):
-        self.user = baker.make(CustomUser, username='sam')
+        self.user = make_user('sam')
         self.storage = self.user.profile_image.storage
         self.storage.save(DEFAULT_IMAGE, make_image('default_profile.png'))
 
@@ -17,11 +15,11 @@ class TestCustomModel(TempMediaTestCase):
         self.assertEqual(str(self.user), 'sam')
 
     def test_default_allow_group_invites(self):
-        user = CustomUser.objects.create_user(username='ali', password='pass12345')
+        user = make_user(username='ali', password='pass12345')
         self.assertTrue(user.allow_group_invites)
 
     def test_save_new_user(self):
-        user = CustomUser.objects.create_user(username='ali', password='pass12345')
+        user = make_user(username='ali', password='pass12345')
         self.assertIsNotNone(user.pk)
 
     def test_new_user_gets_default_profile_image(self):

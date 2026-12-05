@@ -18,11 +18,19 @@ def make_image(name='test.png'):
     return SimpleUploadedFile(name, buffer.getvalue(), content_type='image/png')
 
 def make_group(admin, members=(), name='Test Group'):
-    group = baker.make(Group, name=name, admin=admin, image=make_image())
+    group = baker.make(Group, name=name, admin=admin, image=make_image(f'{name}.png'))
     for member in members:
         group.members.add(member)
-    print(group.members)
     return group
+
+def make_user(username, with_image=False, **kwargs):
+    if with_image:
+        kwargs['profile_image'] = make_image(f'{username}.png')
+    user = CustomUser.objects.create_user(
+        username=username,
+        **kwargs
+    )
+    return user
 
 def make_post(user, title='test post title'):
     post = baker.make(Post, author=user, image=make_image(), title=title)

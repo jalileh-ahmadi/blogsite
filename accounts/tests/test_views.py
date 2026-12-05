@@ -1,12 +1,12 @@
 from django.test import TestCase
 from django.urls import reverse
 from accounts.models import CustomUser
-from core.testing import make_image, TempMediaTestCase, LoginRequiredTestMixin
+from core.testing import make_image, TempMediaTestCase, LoginRequiredTestMixin, make_user
 
 
 class LogoutViewTest(TestCase):
     def test_logout(self):
-        CustomUser.objects.create_user(username='test', password='1234')
+        make_user('test', password='1234')
         self.client.login(username='test', password='1234')
         response = self.client.post(reverse('accounts:logout'))
         self.assertEqual(response.status_code, 302)
@@ -59,7 +59,7 @@ class SignUpViewTest(TestCase):
 class LoginViewTest(TestCase):
 
     def setUp(self):
-        self.user = CustomUser.objects.create_user(username='test', password='23fffffff')
+        self.user = make_user('test', password='23fffffff')
         self.url = reverse('accounts:login')
         self.user_data = {'username': 'test', 'password': '23fffffff'}
 
@@ -101,7 +101,7 @@ class UserEditViewTest(LoginRequiredTestMixin, TestCase):
 
     def setUp(self):
         super().setUp()
-        self.other = CustomUser.objects.create_user(username='kevin', password='2323fffff', email='kevin@gmail.com')
+        self.other = make_user(username='kevin', password='2323fffff', email='kevin@gmail.com')
 
     def test_get_renders_form_for_current_user(self):
         response = self.client.get(self.get_url())

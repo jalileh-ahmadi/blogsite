@@ -1,5 +1,4 @@
-from accounts.models import CustomUser
-from core.testing import make_image, TempMediaTestCase
+from core.testing import make_image, TempMediaTestCase, make_user
 
 
 DEFAULT_IMAGE = 'profiles/default_profile.png'
@@ -8,7 +7,7 @@ DEFAULT_IMAGE = 'profiles/default_profile.png'
 class DeleteAccountImageSignalTest(TempMediaTestCase):
 
     def setUp(self):
-        self.user = CustomUser.objects.create_user(username='test', password='1234dddd')
+        self.user = make_user(username='test', password='1234dddd')
         self.storage = self.user.profile_image.storage
         self.storage.save(DEFAULT_IMAGE, make_image('default_profile.png'))
 
@@ -26,7 +25,7 @@ class DeleteAccountImageSignalTest(TempMediaTestCase):
         self.assertFalse(self.storage.exists('profiles/custom_profile.png'))
 
     def test_signal_only_removes_deleted_user_image(self):
-        user2 = CustomUser.objects.create_user(username='test2', password='1234dddd')
+        user2 = make_user(username='test2', password='1234dddd')
         self.user.profile_image = make_image('test.png')
         self.user.save()
         user2.profile_image = make_image('test2.png')

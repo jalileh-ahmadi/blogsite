@@ -1,17 +1,15 @@
 from core.testing import TempMediaTestCase
 from accounts.forms import SignUpForm, UserEditForm
-from model_bakery import baker
-from accounts.models import CustomUser
 from django.test import TestCase
 from django.forms import FileInput
 from django.core.files.uploadedfile import SimpleUploadedFile
-from core.testing import make_image
+from core.testing import make_image, make_user
 
 
 class TestSignUpForm(TestCase):
     @classmethod
     def setUpTestData(cls):
-        baker.make(CustomUser, username='kev345')
+        make_user('kev345')
 
     def test_validate_data(self):
         form = SignUpForm(
@@ -66,7 +64,7 @@ class TestSignUpForm(TestCase):
 class TestUserEditForm(TempMediaTestCase):
 
     def setUp(self):
-        self.user = baker.make(CustomUser, username='kev345', first_name='kevin', last_name='kev')
+        self.user = make_user(username='kev345', first_name='kevin', last_name='kev')
 
     def test_fields(self):
         self.assertEqual(
@@ -135,7 +133,7 @@ class TestUserEditForm(TempMediaTestCase):
         self.assertIn('username', form.errors)
 
     def test_duplicate_username_rejected(self):
-        user2 = baker.make(CustomUser, username='kev123')
+        make_user('kev123')
         form = UserEditForm(data={'username':'kev123'}, instance=self.user)
         self.assertFalse(form.is_valid())
         self.assertEqual(len(form.errors), 1)

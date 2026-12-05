@@ -1,11 +1,10 @@
-from core.testing import TempMediaTestCase, make_image
+from core.testing import TempMediaTestCase, make_image, make_user, make_post
 from blogs.models import Post
-from accounts.models import CustomUser
 
 
 class DeletePostImageTest(TempMediaTestCase):
     def setUp(self):
-        self.user = CustomUser.objects.create_user(username='kevin', password='1234dddd')
+        self.user = make_user('user')
         self.post = Post.objects.create(title='my post', author=self.user, image=make_image('post_image.png'))
         self.image_name = self.post.image.name
         self.storage = self.post.image.storage

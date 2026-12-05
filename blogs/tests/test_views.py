@@ -1,6 +1,4 @@
-from core.testing import LoginRequiredTestMixin, TempMediaTestCase, make_post, make_group, make_image
-from accounts.models import CustomUser
-from model_bakery import baker
+from core.testing import LoginRequiredTestMixin, TempMediaTestCase, make_post, make_group, make_image, make_user
 from django.urls import reverse
 from blogs.models import Post
 
@@ -11,8 +9,8 @@ class TestHomeView(LoginRequiredTestMixin, TempMediaTestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.other = baker.make(CustomUser, username='other')
-        cls.stranger = baker.make(CustomUser, username='stranger')
+        cls.other = make_user('other')
+        cls.stranger = make_user('stranger')
 
     def test_shows_posts_from_users_in_shared_group(self):
         make_group(admin=self.other, members=(self.user,))
@@ -69,12 +67,10 @@ class TestHomeView(LoginRequiredTestMixin, TempMediaTestCase):
 
 class TestUserBlogView(LoginRequiredTestMixin, TempMediaTestCase):
     def get_url(self, pk=None):
-        if pk is None:
-            pk = self.user.pk
-        return reverse('blogs:user_blog', kwargs={'pk': pk})
+        return reverse('blogs:user_blog', kwargs={'pk': pk or self.user.pk})
 
     def test_lists_only_that_user_posts(self):
-        user2 = baker.make(CustomUser, username='other')
+        user2 = make_user('other')
         mine = make_post(self.user, title='post1')
         user2_post = make_post(user2, title='post2')
         response = self.client.get(self.get_url(user2.pk))
@@ -131,7 +127,7 @@ class TestCreatePostView(LoginRequiredTestMixin, TempMediaTestCase):
         self.assertEqual(post.author, self.user)
 
     def test_author_cannot_be_spoofed_via_post_data(self):
-        other = baker.make(CustomUser, username='other')
+        other = make_user('other')
         self.client.post(
             self.get_url(), {'title': 'new post', 'content': 'new post', 'image': make_image(), 'author': other.pk}
         )
@@ -147,11 +143,7 @@ class TestCreatePostView(LoginRequiredTestMixin, TempMediaTestCase):
 class TestPostDetailView(LoginRequiredTestMixin, TempMediaTestCase):
 
     def get_url(self, pk=None, slug=None):
-        if pk is None:
-            pk = self.post.pk
-        if slug is None:
-            slug = self.post.slug
-        return reverse('blogs:post_detail', kwargs={'pk':pk, 'slug':slug})
+        return reverse('blogs:post_detail', kwargs={'pk':pk or self.post.pk, 'slug':slug or self.post.slug})
 
     def setUp(self):
         super().setUp()
@@ -174,9 +166,7 @@ class TestPostDetailView(LoginRequiredTestMixin, TempMediaTestCase):
 
 class TestEditPostView(LoginRequiredTestMixin, TempMediaTestCase):
     def get_url(self, pk=None):
-        if pk is None:
-            pk = self.post.pk
-        return reverse('blogs:edit_post', kwargs={'pk':pk})
+        return reverse('blogs:edit_post', args=[pk or self.post.pk])
 
     def setUp(self):
         super().setUp()
@@ -188,13 +178,13 @@ class TestEditPostView(LoginRequiredTestMixin, TempMediaTestCase):
         self.assertTemplateUsed(response, 'blogs/edit_post.html')
 
     def test_non_author_gets_404_on_get(self):
-        non_author = baker.make(CustomUser, username='non_author')
+        non_author = make_user('non_author')
         non_author_post = make_post(non_author, title='non_author post title')
         response = self.client.get(self.get_url(non_author_post.pk))
         self.assertEqual(response.status_code, 404)
 
     def test_non_author_cannot_modify_post(self):
-        non_author = baker.make(CustomUser, username='non_author')
+        non_author = make_user('non_author')
         non_author_post = make_post(non_author, title='non_author post title')
         response = self.client.post(self.get_url(non_author_post.pk), {'title':'updated non_author post title','content':'updated non_author post content'})
         self.assertEqual(response.status_code, 404)
@@ -219,9 +209,7 @@ class TestEditPostView(LoginRequiredTestMixin, TempMediaTestCase):
 
 class TestDeletePostView(LoginRequiredTestMixin, TempMediaTestCase):
     def get_url(self, pk=None):
-        if pk is None:
-            pk = self.post.pk
-        return reverse('blogs:delete_post', kwargs={'pk':pk})
+        return reverse('blogs:delete_post', args=[pk or self.post.pk])
 
     def setUp(self):
         super().setUp()
@@ -234,7 +222,7 @@ class TestDeletePostView(LoginRequiredTestMixin, TempMediaTestCase):
 
 
     def test_non_author_cannot_delete(self):
-        non_author = baker.make(CustomUser, username='non_author')
+        non_author = make_user('non_author')
         non_author_post = make_post(non_author, title='non author post title')
         response = self.client.post(self.get_url(non_author_post.pk))
         self.assertTrue(Post.objects.filter(pk=non_author_post.pk).exists())
