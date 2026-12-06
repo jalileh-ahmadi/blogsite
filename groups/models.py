@@ -3,9 +3,9 @@ from accounts.models import User
 
 class Group(models.Model):
     name = models.CharField(max_length=225)
-    image = models.ImageField(upload_to='group_profile')
-    admin = models.ForeignKey(User, on_delete=models.CASCADE, related_name='group')
-    member = models.ManyToManyField(User, related_name='group_memberships')
+    image = models.ImageField(upload_to='groups')
+    admin = models.ForeignKey(User, on_delete=models.CASCADE, related_name='admin_groups')
+    members = models.ManyToManyField(User, related_name='group_memberships')
 
     def save(self, *args, **kwargs):
         is_new = self.pk is None
@@ -17,10 +17,7 @@ class Group(models.Model):
             pass
         super().save(*args, **kwargs)
         if is_new:
-            self.member.add(self.admin)
+            self.members.add(self.admin)
 
     def __str__(self):
         return self.name
-
-
-

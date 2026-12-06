@@ -1,10 +1,9 @@
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.shortcuts import render, get_object_or_404
+from django.shortcuts import get_object_or_404
 from django.views.generic import ListView,UpdateView, CreateView
 from django.contrib import messages
 from django.urls import reverse_lazy
 import json
-
 from .models import Group
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
@@ -42,29 +41,28 @@ class UserGroupsList(LoginRequiredMixin, ListView):
         context['usergroups'] = object_list
         return context
 
-
-
 @login_required
 @require_POST
-def add_to_group(request, pk):
+def toggle_group_membership(request, pk):
     try:
         group = get_object_or_404(Group, id=pk)
         user = request.user
-        if user != group.admin:
-            if group.member.filter(id=user.id).exists():
-                group.member.remove(user)
-                return JsonResponse({'status': 'successful_remove'})
-            else:
-                group.member.add(user)
-                return JsonResponse({'status': 'successful_add'})
+        if user == group.admin:
+            return JsonResponse({'status':'unsuccessful', 'error':'admin can not join or leave their own group'}, status=403)
+        if group.members.filter(id=user.id).exists():
+            group.members.remove(user)
+            return JsonResponse({'status': 'successful_leave'})
+        else:
+            group.members.add(user)
+            return JsonResponse({'status': 'successful_join'})
     except Exception as e:
         return JsonResponse({'status':'unsuccessful', 'error':str(e)})
 
 @login_required
 def members_list(request, pk):
-    group = Group.objects.get(id=pk)
+    group = get_object_or_404(Group, id=pk)
     members = []
-    memberslist = group.member.all()
+    memberslist = group.members.all()
     for member in memberslist:
         is_admin = False
         if group.admin == member:
@@ -112,17 +110,17 @@ def add_user_to_group(request, group_id):
         return JsonResponse({'success': False, 'message': 'خطا در ارسال json'})
     try:
         user_id = data.get('user_id')
+        if not user_id:
+            return JsonResponse({'success': False, 'message': 'شناسه کاربر ارسال نشده است'})
         user = CustomUser.objects.get(id=user_id)
         group = Group.objects.get(id=group_id)
         if request.user.id != group.admin_id:
             return JsonResponse({'success': False, 'message': 'فقط ادمین میتواند اضافه کند'})
-        if not user_id:
-            return JsonResponse({'success': False, 'message': 'شناسه کاربر ارسال نشده است'})
-        if group.member.filter(id=user_id).exists():
+        if group.members.filter(id=user_id).exists():
             return JsonResponse({'success': False, 'message': 'کاربر در گروه عضو است'})
         if not user.allow_group_invites:
             return JsonResponse({'success': False, 'message': 'کاربر به شما اجازه اضافه کردن به گروه را نمیدهد'})
-        group.member.add(user)
+        group.members.add(user)
         return JsonResponse({'success': True})
     except CustomUser.DoesNotExist:
         return JsonResponse({'success': False, 'message': 'کاربر پیدا نشد'})
@@ -136,7 +134,7 @@ def search_member(request, pk):
     try:
         username = request.GET.get('q', '').strip()
         group = Group.objects.get(id=pk)
-        members = group.member.filter(username__icontains=username)
+        members = group.members.filter(username__icontains=username)
         data=[]
         for member in members:
             data.append({
@@ -145,13 +143,13 @@ def search_member(request, pk):
                 'image' : member.profile_image.url
             })
         return JsonResponse({'members': data})
-    except Exception as e:
-        return JsonResponse({'members': [], 'error': str(e)})
+    except Group.DoesNotExist:
+        return JsonResponse({'members': [], 'error': 'Group not found'}, status=404)
 
 
 @login_required
 @require_POST
-def remove_member_from_group(request, pk):
+def remove_member(request, pk):
     try:
         data = json.loads(request.body)
     except json.JSONDecodeError:
@@ -164,20 +162,16 @@ def remove_member_from_group(request, pk):
         if request.user.id != group.admin_id:
             return JsonResponse({'success': False, 'message': 'فقط ادمین میتواند حذف کند'})
         user = CustomUser.objects.get(id=user_id)
-        if not group.member.filter(id=user_id).exists():
+        if not group.members.filter(id=user_id).exists():
             return JsonResponse({'success': False, 'message': 'کاربر عضو گروه نیست'})
         if request.user == user:
             return JsonResponse({'success': False, 'message': 'ادمین نمیتواند خودش را حذف کند'})
-        group.member.remove(user)
+        group.members.remove(user)
         return JsonResponse({'success': True})
     except CustomUser.DoesNotExist:
         return JsonResponse({'success': False, 'message': 'کاربر پیدا نشد'})
     except Group.DoesNotExist:
         return JsonResponse({'success': False, 'message': 'گروه پیدا نشد'})
-    except Exception as e:
-        return JsonResponse({'success': False, 'message': str(e)})
-
-
 
 class EditGroup(LoginRequiredMixin, UpdateView):
     model = Group

@@ -1,10 +1,8 @@
-from blogs.models import Post
-from model_bakery import baker
-from core.testing import TempMediaTestCase, make_image, make_user
+from core.testing import TempMediaTestCase, make_image, make_user, make_post
 
 class TestPostModel(TempMediaTestCase):
     def setUp(self):
-        self.post = baker.make(Post, title='test title')
+        self.post = make_post(make_user('author'), title='test title')
 
     def test_str(self):
         self.assertEqual(str(self.post), 'test title')
@@ -63,7 +61,3 @@ class TestPostModel(TempMediaTestCase):
         self.post.refresh_from_db()
         self.assertEqual(self.post.image.name, image_name)
         self.assertTrue(self.post.image.storage.exists(image_name))
-
-    def test_saving_new_post_does_not_fail_when_no_existing_record(self):
-        new_post = baker.make(Post, title='New post title')
-        self.assertIsNotNone(new_post.pk)

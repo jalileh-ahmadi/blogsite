@@ -33,7 +33,7 @@ def make_user(username, with_image=False, **kwargs):
     return user
 
 def make_post(user, title='test post title'):
-    post = baker.make(Post, author=user, image=make_image(), title=title)
+    post = baker.make(Post, author=user, image=make_image(f'{title}.png'), title=title)
     return post
 
 class TempMediaTestCase(TestCase):

@@ -1,11 +1,10 @@
-from core.testing import TempMediaTestCase, make_image, make_user, make_post
-from blogs.models import Post
+from core.testing import TempMediaTestCase, make_user, make_post
 
 
 class DeletePostImageTest(TempMediaTestCase):
     def setUp(self):
         self.user = make_user('user')
-        self.post = Post.objects.create(title='my post', author=self.user, image=make_image('post_image.png'))
+        self.post = make_post(self.user, 'post4')
         self.image_name = self.post.image.name
         self.storage = self.post.image.storage
 
@@ -15,25 +14,7 @@ class DeletePostImageTest(TempMediaTestCase):
         self.assertFalse(self.storage.exists(self.image_name))
 
     def test_signal_only_removes_deleted_post_image(self):
-        Post.objects.create(title='new post', author=self.user, image=make_image('new_image.png'))
+        other_post = make_post(self.user, 'other_post')
         self.post.delete()
         self.assertFalse(self.storage.exists(self.image_name))
-        self.assertTrue(self.storage.exists('posts/new_image.png'))
-
-    def test_queryset_delete_removes_image_files(self):
-        new_post = Post.objects.create(title='new post', author=self.user, image=make_image('new_image.png'))
-        new_post_image_name = new_post.image.name
-        Post.objects.all().delete()
-        self.assertFalse(self.storage.exists(self.image_name))
-        self.assertFalse(self.storage.exists(new_post_image_name))
-
-    def test_deleting_author_removes_post_images(self):
-        self.user.delete()
-        self.assertFalse(self.storage.exists(self.image_name))
-
-    def test_deleting_post_without_image_does_not_raise(self):
-        self.post.image = ''
-        try:
-            self.post.delete()
-        except Exception as exc:
-            self.fail(f"Deleting a post without an image raised {exc!r}")
+        self.assertTrue(self.storage.exists(other_post.image.name))

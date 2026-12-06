@@ -626,13 +626,13 @@
                                             onclick="openMembersModal({{ group.id }}, '{{ group.name }}')">👥 اعضا
                                     </button>
 
-                                    {% if request.user in group.member.all %}
+                                    {% if request.user in group.members.all %}
                                         <button class="btn btn-small btn-leave" style="width: 100%;"
-                                                onclick="add_to_group('{{ group.id }}', this)">🚪خروج
+                                                onclick="toggle_group_membership('{{ group.id }}', this)">🚪خروج
                                         </button>
                                     {% else %}
                                         <button class="btn btn-small btn-leave" style="width: 100%;"
-                                                onclick="add_to_group('{{ group.id }}', this)">
+                                                onclick="toggle_group_membership('{{ group.id }}', this)">
                                             عضویت در
                                             گروه
                                         </button>
@@ -796,7 +796,7 @@
         return cookieValue;
     }
 
-    function add_to_group(id, button) {
+    function toggle_group_membership(id, button) {
         fetch(`add/${id}`, {
             method: 'POST',
             headers: {
@@ -807,9 +807,9 @@
         })
             .then(response => response.json())
             .then(data => {
-                if (data.status === 'successful_add') {
+                if (data.status === 'successful_join') {
                     button.innerText = "خروج";
-                } else if (data.status === 'successful_remove') {
+                } else if (data.status === 'successful_leave') {
                     button.innerText = 'عضویت در گروه';
                 }
             });
@@ -952,9 +952,6 @@
         if (e.target.id === 'removeUserModal') closeRemoveUserModal();
     });
 
-
-
-
     function openRemoveUserModal(groupId) {
             currentGroupId = groupId;
             document.getElementById('removeUserModal').classList.add('active');
@@ -963,21 +960,21 @@
             document.getElementById('removeSearchInput').focus();
         }
 
-        function closeRemoveUserModal() {
+    function closeRemoveUserModal() {
             document.getElementById('removeUserModal').classList.remove('active');
             document.getElementById('removeSearchInput').value = '';
             document.getElementById('removeSearchResults').innerHTML = '';
             currentGroupId = null;
         }
 
-        document.getElementById('removeSearchInput').addEventListener('input', function() {
+    document.getElementById('removeSearchInput').addEventListener('input', function() {
             const query = this.value.trim();
             if (query.length < 1) {
                 document.getElementById('removeSearchResults').innerHTML = '';
                 return;
             }
 
-            fetch(`/search/member/${currentGroupId}/?q=${encodeURIComponent(query)}`)
+            fetch(`/search/members/${currentGroupId}/?q=${encodeURIComponent(query)}`)
                 .then(response => response.json())
                 .then(data => {
                     const resultsContainer = document.getElementById('removeSearchResults');
@@ -1007,7 +1004,7 @@
                 });
         });
 
-        function removeUserFromGroup(groupId, userId) {
+    function removeUserFromGroup(groupId, userId) {
             if (confirm('آیا مطمئن هستید که می‌خواهید این کاربر را حذف کنید؟')) {
                 fetch(`/remove_member/${groupId}`, {
                     method: 'POST',

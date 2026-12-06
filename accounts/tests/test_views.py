@@ -145,7 +145,6 @@ class DeleteImageViewTest(LoginRequiredTestMixin, TempMediaTestCase):
         self.assertEqual(response.status_code, 405)
 
     def test_default_image_is_not_deleted(self):
-        print(self.user.profile_image)
         self.user.refresh_from_db()
         response = self.client.post(self.get_url())
         self.assertEqual(response.json()['response'], 'default_image')
